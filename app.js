@@ -407,7 +407,7 @@ const VUES = {
 			panneau("Fermetures par manque de mémoire", "", graphe(une("Fermetures", "manqueMemoire"), { barres: true })),
 			panneau("Demandes de sauvegarde", "Selon la réponse de Roblox.", rang(rates)),
 			panneau("Fluidité des serveurs", "60 est le maximum.", graphe(une("Images par seconde", "ipsServeur"))),
-			...(erreurs.length ? [panneau("Chiffres non reçus", "Au dernier relevé, Roblox n’a pas répondu à ces questions.", tableau(["Question", "Réponse de Roblox"], erreurs), 12)] : []),
+			...(erreurs.length ? [panneau("Chiffres non reçus", "Au dernier relevé, Roblox n’a pas donné ces chiffres. Le site les redemande chaque heure.", tableau(["Question", "Raison"], erreurs.map(([q, e]) => [q, raison(e)])), 12)] : []),
 		];
 	}],
 };
@@ -509,3 +509,11 @@ tout(true);
 // Ne pas redessiner sous les doigts : seulement l'aperçu, et seulement si la page est visible.
 setInterval(async () => { if (!document.hidden) { await relever(); if (ici() === "apercu" && $("bulle").hidden) afficher(); } }, 60e3);
 setInterval(() => document.hidden || tout(), 15 * 60e3);
+
+// Les refus de Roblox, en clair.
+function raison(e) {
+	if (e.includes("not available for Universe")) return "Roblox ne fournit pas encore ce chiffre pour ce jeu";
+	if (e.startsWith("429")) return "Trop de questions à la fois";
+	if (/^5\d\d/.test(e)) return "Roblox n’a pas pu calculer ce chiffre";
+	return e;
+}

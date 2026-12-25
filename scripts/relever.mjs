@@ -44,19 +44,34 @@ async function releverDirect() {
 	await ecrire("historique.json", histoire);
 }
 
+// Roblox accepte 30 questions par minute : on les espace, toutes files confondues.
+const ECART = Number(process.env.ECART_ESSAI ?? 2200);
+let prochaine = 0;
+async function attendreSonTour() {
+	const depart = Math.max(Date.now(), prochaine);
+	prochaine = depart + ECART;
+	await attendre(depart - Date.now());
+}
+
 // Une question à Roblox. Les réponses longues se lisent en plusieurs fois.
 async function interroger(chemin, corps) {
 	const tetes = { "x-api-key": CLE, "Content-Type": "application/json", Accept: "application/json" };
 	let url = `${API}v1/universes/${UNIVERS}/${chemin}`;
 	let options = { method: "POST", headers: tetes, body: JSON.stringify(corps) };
-	let essais = 0;
+	let essais = 0, pannes = 0;
 	for (let tour = 0; tour < 40; tour++) {
+		if (options.method === "POST") await attendreSonTour();
 		const r = await fetch(url, { ...options, signal: AbortSignal.timeout(30e3) });
 		const x = await r.json().catch(() => ({}));
 		const trop = r.status === 429 && x.error?.code !== 3000; // 3000 : question trop grosse, inutile d'insister
-		if ((trop || r.status >= 500) && essais < 4) {
+		if (trop && essais < 4) {
 			essais++;
-			await attendre((Number(r.headers.get("retry-after")) || 5 * essais) * 1000);
+			await attendre((Number(r.headers.get("retry-after")) || 15 * essais) * 1000);
+			continue;
+		}
+		// Une vraie panne passe vite. Si elle dure, le relevé suivant reposera la question.
+		if (r.status >= 500 && !pannes++) {
+			await attendre(3000);
 			continue;
 		}
 		if (!r.ok || x.error) throw Object.assign(new Error(`${r.status} ${x.error?.message || x.message || ""}`.trim()), { statut: r.status });
@@ -100,6 +115,7 @@ async function releverStats() {
 			mesures[cle] = await poser(q);
 		} catch (e) {
 			erreurs[cle] = String(e.message).slice(0, 160);
+			if (avant?.mesures?.[cle]) mesures[cle] = avant.mesures[cle]; // on garde le dernier chiffre connu
 			if (e.statut === 401 || e.statut === 403) refus++;
 		}
 	};
@@ -117,6 +133,6 @@ async function releverStats() {
 	const ouvrier = async () => { for (let x; (x = file.shift()); ) await noter(...x); };
 	await Promise.all([ouvrier(), ouvrier(), ouvrier(), ouvrier()]);
 	await ecrire("stats.json", { heure: MAINTENANT, debut: debut(), mesures, erreurs });
-	console.log(`${Object.keys(mesures).length} stats reçues, ${Object.keys(erreurs).length} en erreur`);
+	console.log(`${Object.keys(mesures).length} stats enregistrées, ${Object.keys(erreurs).length} en erreur`);
 	for (const [cle, e] of Object.entries(erreurs)) console.log(`::warning::${cle} : ${e}`);
 }
