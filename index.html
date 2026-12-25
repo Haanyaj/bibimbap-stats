@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#15121f">
+<meta name="robots" content="noindex">
+<title>My Bibimbap Restaurant, les stats</title>
+<link rel="icon" href="images/icone.webp">
+<link rel="preload" as="image" href="images/rue.webp">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="decor" aria-hidden="true"></div>
+<a class="evitement" href="#vue">Aller aux chiffres</a>
+
+<nav class="verre dock" aria-label="Rubriques" id="dock"></nav>
+
+<div class="page">
+	<header class="entete">
+		<img src="images/icone.webp" alt="" width="56" height="56">
+		<div class="titre">
+			<h1>My Bibimbap Restaurant</h1>
+			<p id="fraicheur">Chargement des chiffres…</p>
+		</div>
+		<div class="outils">
+			<div class="verre choix" role="group" aria-label="Période des courbes" id="periode">
+				<button data-j="7">7 jours</button><button data-j="28">28 jours</button><button data-j="90">Tout</button>
+			</div>
+			<button class="verre rond" id="actualiser" aria-label="Actualiser les chiffres" title="Actualiser">
+				<svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6"/></svg>
+			</button>
+		</div>
+	</header>
+	<div id="alerte" role="status"></div>
+	<main id="vue" tabindex="-1"></main>
+	<footer>Joueurs en ligne, visites et favoris : en direct. Le reste vient de Roblox, qui publie ses chiffres avec un à deux jours de retard. Les jours suivent l’heure UTC.</footer>
+</div>
+<div class="bulle" id="bulle" role="status" aria-live="polite" hidden></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

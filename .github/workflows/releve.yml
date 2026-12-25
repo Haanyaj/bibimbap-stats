@@ -1,0 +1,43 @@
+name: Relevé des stats
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: releve
+  cancel-in-progress: false
+
+jobs:
+  releve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: site
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: donnees
+          path: donnees
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Relever
+        env:
+          ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
+        run: node site/scripts/relever.mjs donnees
+      # Même si un relevé échoue, ce qui a été lu est gardé.
+      - name: Enregistrer
+        if: always()
+        working-directory: donnees
+        run: |
+          git config user.name "stats-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- "*.json"
+          git diff --cached --quiet || { git commit -q -m "Relevé $(date -u +%FT%TZ)"; git push -q; }
