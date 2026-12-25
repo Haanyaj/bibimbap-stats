@@ -32,7 +32,7 @@ const pluriel = (n, mot) => `${nb(n)} ${mot}${n >= 2 ? "s" : ""}`;
 
 // ---------- Noms lisibles ----------
 const NOMS = {
-	Phone: "Téléphone", Tablet: "Tablette", Computer: "Ordinateur", Console: "Console", VR: "Casque VR", New: "Nouveaux", Returning: "Déjà venus", Male: "Garçons", Female: "Filles", Unknown: "Inconnu", Source: "Gagnées", Sink: "Dépensées",
+	Phone: "Téléphone", Tablet: "Tablette", Computer: "Ordinateur", Console: "Console", VR: "Casque VR", New: "Nouveaux", Returning: "Déjà venus", Male: "Garçons", Female: "Filles", Unknown: "Inconnu", RAQI_RESERVED_DIMENSION_VALUES_UNKNOWN: "Inconnu", Others: "Autres", Other: "Autres", Source: "Gagnées", Sink: "Dépensées",
 	Arrivee: "Arrivée", "Jeu lance": "Jeu lancé", "Premier plat commence": "Premier plat commencé", "Premier plat pret": "Premier plat prêt", "Premiere commande prise": "Première commande prise", "Premier client paye": "Premier client payé", "Premiere table nettoyee": "Première table nettoyée", "Premieres courses payees": "Premières courses payées",
 	"Plat commence": "Plat commencé", "Plat prepare": "Plat préparé", "Table nettoyee": "Table nettoyée", "Courses payees": "Courses payées", "Courses rangees": "Courses rangées", "Niveau gagne": "Niveau gagné", "Fenetre Robux": "Fenêtre Robux", Depart: "Départ",
 	"Fenetre ouverte": "Fenêtre d’achat ouverte", "Article touche": "Article touché", Paye: "Payé", "Reserve vide": "Réserve vide", "Reserve pleine": "Réserve pleine", "Pas assez de pieces au marche": "Pas assez de pièces au marché", "Plus de pieces ni de stock": "Plus de pièces ni de stock",
@@ -41,7 +41,7 @@ const NOMS = {
 };
 const nom = (x) => {
 	x = String(x ?? "").replace(/^(Recette|Geste rate|Etape|Salle|Raison|Page|Lecon|Lieu|Derniere action|Fin|Niveau|Article|Joueur) - /, (t) => t.startsWith("Niveau") ? "Niveau " : "");
-	const y = NOMS[x] ?? x.replaceAll("_", " ").replace(/^Niveau (\d+) a (\d+)$/, "Niveaux $1 à $2");
+	const y = NOMS[x] ?? x.replace(/^Age(\d+)OrOver$/, "$1 ans et plus").replace(/^Age(\d+)(?:To|_)(\d+)$/, "$1 à $2 ans").replace(/^AgeUnder(\d+)$/, "Moins de $1 ans").replaceAll("_", " ").replace(/^Niveau (\d+) a (\d+)$/, "Niveaux $1 à $2");
 	return y ? y[0].toUpperCase() + y.slice(1) : "Inconnu";
 };
 const regions = new Intl.DisplayNames(["fr"], { type: "region" }), langues = new Intl.DisplayNames(["fr"], { type: "language" });

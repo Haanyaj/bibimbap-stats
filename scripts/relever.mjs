@@ -10,6 +10,8 @@ const LANCEMENT = Date.parse("2026-12-24T00:00:00Z");
 const DOSSIER = process.argv[2] || "donnees";
 const CLE = (process.env.ROBLOX_API_KEY || "").trim();
 const API = process.env.API_ESSAI || "https://apis.roblox.com/analytics-query-api/"; // API_ESSAI : essais locaux
+const ECART = Number(process.env.ECART_ESSAI ?? 2200); // Roblox accepte 30 questions par minute
+let prochaine = 0;
 const JOUR = 86400e3, MAINTENANT = Date.now();
 
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -44,9 +46,7 @@ async function releverDirect() {
 	await ecrire("historique.json", histoire);
 }
 
-// Roblox accepte 30 questions par minute : on les espace, toutes files confondues.
-const ECART = Number(process.env.ECART_ESSAI ?? 2200);
-let prochaine = 0;
+// Espace les questions, toutes files confondues.
 async function attendreSonTour() {
 	const depart = Math.max(Date.now(), prochaine);
 	prochaine = depart + ECART;
@@ -132,6 +132,7 @@ async function releverStats() {
 	}
 	const ouvrier = async () => { for (let x; (x = file.shift()); ) await noter(...x); };
 	await Promise.all([ouvrier(), ouvrier(), ouvrier(), ouvrier()]);
+	if (Object.keys(REQUETES).every((cle) => erreurs[cle])) throw new Error(`aucune réponse (${Object.values(erreurs)[0]})`);
 	await ecrire("stats.json", { heure: MAINTENANT, debut: debut(), mesures, erreurs });
 	console.log(`${Object.keys(mesures).length} stats enregistrées, ${Object.keys(erreurs).length} en erreur`);
 	for (const [cle, e] of Object.entries(erreurs)) console.log(`::warning::${cle} : ${e}`);
