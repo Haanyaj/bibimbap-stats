@@ -34,7 +34,7 @@ const pluriel = (n, mot) => `${nb(n)} ${mot}${n >= 2 ? "s" : ""}`;
 const NOMS = {
 	Phone: "Téléphone", Tablet: "Tablette", Computer: "Ordinateur", Console: "Console", VR: "Casque VR", New: "Nouveaux", Returning: "Déjà venus", Male: "Garçons", Female: "Filles", Unknown: "Inconnu", RAQI_RESERVED_DIMENSION_VALUES_UNKNOWN: "Inconnu", Others: "Autres", Other: "Autres", Source: "Gagnées", Sink: "Dépensées",
 	Arrivee: "Arrivée", "Jeu lance": "Jeu lancé", "Premier plat commence": "Premier plat commencé", "Premier plat pret": "Premier plat prêt", "Premiere commande prise": "Première commande prise", "Premier client paye": "Premier client payé", "Premiere table nettoyee": "Première table nettoyée", "Premieres courses payees": "Premières courses payées",
-	"Plat commence": "Plat commencé", "Plat prepare": "Plat préparé", "Table nettoyee": "Table nettoyée", "Courses payees": "Courses payées", "Courses rangees": "Courses rangées", "Niveau gagne": "Niveau gagné", "Fenetre Robux": "Fenêtre Robux", Depart: "Départ",
+	"Plat commence": "Plat commencé", "Plat prepare": "Plat préparé", "Table nettoyee": "Table nettoyée", "Courses payees": "Courses payées", "Courses rangees": "Courses rangées", "Nom propose": "Nom proposé", "Niveau gagne": "Niveau gagné", "Fenetre Robux": "Fenêtre Robux", Depart: "Départ",
 	"Fenetre ouverte": "Fenêtre d’achat ouverte", "Article touche": "Article touché", Paye: "Payé", "Reserve vide": "Réserve vide", "Reserve pleine": "Réserve pleine", "Pas assez de pieces au marche": "Pas assez de pièces au marché", "Plus de pieces ni de stock": "Plus de pièces ni de stock",
 	"Plat pret mais pas servi": "Plat prêt, pas servi", "Plat en preparation": "Plat en préparation", Etage: "Étage", Supermarche: "Supermarché", "Ecran d accueil": "Écran d’accueil", Echappe: "Échappé", "Rattrape par le joueur": "Rattrapé par le joueur", "Rattrape par le vigile": "Rattrapé par le vigile",
 	Decor: "Décor", Equipe: "Équipe", Reserve: "Réserve", "tout passe": "Tout le tutoriel passé", the: "thé", etaler: "étaler", melange: "mélange", bubbletea: "bubble tea", bibimbap_vide: "bibimbap", boeuf: "bœuf", legumes: "légumes",
@@ -304,6 +304,7 @@ const VUES = {
 		const etape = parts("parcoursJoueurs"), total = Math.max(0, ...etape.map((x) => x[1]));
 		return [
 			panneau("Les premiers pas", "Du premier écran au premier achat au carnet. Nouveaux joueurs, depuis le lancement.", etapes(entonnoir(/onboard/i)), 12),
+			panneau("Le nom du restaurant", "Proposé dès l’arrivée. Il est facultatif : ne pas le choisir n’arrête pas le jeu.", etapes(entonnoir(/^Nom_restaurant$/)), 12),
 			panneau("Niveaux atteints", "Combien de joueurs arrivent à chaque niveau.", etapes(entonnoir(/^Niveaux$/)), 12),
 			panneau("Étapes d’une visite", "Joueurs passés au moins une fois par chaque étape.", rang(etape, { part: false, max: 20, ecrire: (v) => `${nb(v)} · ${pct(v / total)}` })),
 			panneau("Où la visite s’arrête", "Part des joueurs qui ne font plus rien après cette étape.", rang(parts("parcoursDeparts").filter((x) => x[0] !== "Départ"), { ecrire: pct, part: false, max: 20, couleur: "var(--s2)" })),
