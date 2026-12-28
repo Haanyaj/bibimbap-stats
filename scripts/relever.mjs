@@ -11,7 +11,6 @@ const DOSSIER = process.argv[2] || "donnees";
 const CLE = (process.env.ROBLOX_API_KEY || "").trim();
 const API = process.env.API_ESSAI || "https://apis.roblox.com/analytics-query-api/"; // API_ESSAI : essais locaux
 const ECART = Number(process.env.ECART_ESSAI ?? 2200); // Roblox accepte 30 questions par minute
-const CLE_AVIS = (process.env.ROBLOX_CLE_AVIS || "").trim(); // une autre clé, qui lit seulement le magasin Avis_v1
 const API_AVIS = process.env.API_AVIS_ESSAI || "https://apis.roblox.com/datastores/v1/";
 const AVIS_MAX = 500, ECART_AVIS = 250; // la limite de Roblox est partagée avec les serveurs du jeu
 let prochaine = 0;
@@ -145,12 +144,12 @@ async function releverStats() {
 // Les lettres au facteur, rangées par src/server/Courrier.luau sous `<genre>/User_<numéro>/<heure>`.
 // Le fichier est public : le numéro du joueur n'y est jamais écrit, ni dans le journal.
 async function releverAvis() {
-	if (!CLE_AVIS) return console.log("::warning::Le secret ROBLOX_CLE_AVIS est absent : les avis ne sont pas relevés.");
+	if (!CLE) return console.log("::warning::Le secret ROBLOX_API_KEY est absent : les avis ne sont pas relevés.");
 	const demander = async (chemin, params) => {
 		const url = `${API_AVIS}universes/${UNIVERS}/standard-datastores/datastore/entries${chemin}?${new URLSearchParams({ datastoreName: "Avis_v1", ...params })}`;
 		for (let essai = 1; ; essai++) {
 			await attendre(ECART_AVIS);
-			const r = await fetch(url, { headers: { "x-api-key": CLE_AVIS }, signal: AbortSignal.timeout(20e3) });
+			const r = await fetch(url, { headers: { "x-api-key": CLE }, signal: AbortSignal.timeout(20e3) });
 			if (r.ok) return r.json();
 			if ((r.status !== 429 && r.status < 500) || essai === 4) throw Object.assign(new Error(`${r.status} de Roblox`), { statut: r.status });
 			await attendre((Number(r.headers.get("retry-after")) || 5 * essai) * 1000);
