@@ -33,5 +33,7 @@ export function creer() {
 		"entonnoir:Niveaux": etapes(...[5900, 2840, 2010, 1530, 1190, 960, 790, 610, 480, 390].map((v, i) => [`Niveau ${i + 1}`, v])),
 		"entonnoir:Boutique": etapes(["Boutique ouverte", 2600], ["Article touche", 540], ["Paye", 118]), "entonnoir:Achat_Robux": etapes(["Fenetre ouverte", 610], ["Paye", 131]),
 	};
-	return { stats: { heure: Date.now() - 12 * 60e3, mesures: M, erreurs: {} }, direct: { heure: Date.now(), enLigne: 27, visites: 8420, favoris: 312, pour: 143, contre: 12, maj: new Date(Date.now() - 5 * 3600e3).toISOString() }, histoire: Array.from({ length: 168 }, (_, i) => [Date.now() - (167 - i) * 36e5, Math.round((13 + 11 * Math.sin((i / 24) * 6.283) + i / 28) * (0.8 + hasard() * 0.4)), 0, 0]) };
+	const lettre = (genre, age, note, texte) => ({ genre, note, texte, heure: Date.now() - age * 36e5, version: 63 });
+	const lettres = [lettre("avis", 3, 5, "J’adore préparer les plats !"), lettre("bug", 8, null, "Le scooter reste coincé devant le supermarché."), lettre("avis", 20, 4, "Très joli, mais les clients partent vite."), lettre("idee", 26, null, "Pouvoir ouvrir une terrasse sur le toit."), lettre("avis", 40, 5, ""), lettre("avis", 55, 2, "Trop long à charger sur mon téléphone.")];
+	return { courrier: { heure: Date.now(), total: lettres.length, lettres }, stats: { heure: Date.now() - 12 * 60e3, mesures: M, erreurs: {} }, direct: { heure: Date.now(), enLigne: 27, visites: 8420, favoris: 312, pour: 143, contre: 12, maj: new Date(Date.now() - 5 * 3600e3).toISOString() }, histoire: Array.from({ length: 168 }, (_, i) => [Date.now() - (167 - i) * 36e5, Math.round((13 + 11 * Math.sin((i / 24) * 6.283) + i / 28) * (0.8 + hasard() * 0.4)), 0, 0]) };
 }

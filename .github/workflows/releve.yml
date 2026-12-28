@@ -31,6 +31,7 @@ jobs:
       - name: Relever
         env:
           ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
+          ROBLOX_CLE_AVIS: ${{ secrets.ROBLOX_CLE_AVIS }}
         run: node site/scripts/relever.mjs donnees
       # Même si un relevé échoue, ce qui a été lu est gardé.
       - name: Enregistrer

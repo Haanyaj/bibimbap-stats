@@ -120,6 +120,14 @@ th:last-child { border-radius: 0 10px 10px 0; }
 th:first-child, td:first-child { padding-left: 12px; }
 tr:last-child td { border-bottom: 0; }
 
+.lettres { list-style: none; margin: 0 -8px; padding: 0 8px; max-height: 430px; overflow: auto; }
+.lettres li { padding: 11px 0; border-top: 1px solid var(--grille); }
+.lettres li:first-child { border-top: 0; }
+.lettres small { color: var(--encre2); font-size: .83rem; }
+.lettres .note { color: var(--jaune); letter-spacing: .08em; margin-right: 10px; }
+.lettres p { margin: 2px 0 0; white-space: pre-line; overflow-wrap: anywhere; }
+.lettres .muet { color: var(--encre2); font-style: italic; }
+
 #alerte > div { padding: 16px 20px; margin-bottom: 20px; font-size: .95rem; }
 #alerte b { color: #ffd36b; }
 footer { margin: 26px 4px 0; color: var(--encre2); font-size: .83rem; max-width: 84ch; }

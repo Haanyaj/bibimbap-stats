@@ -7,7 +7,7 @@ const LOCAL = ["localhost", "127.0.0.1"].includes(location.hostname);
 const JOUR = 86400e3;
 const $ = (id) => document.getElementById(id);
 
-let stats = null, direct = null, histoire = [], enDirect = false;
+let courrier = null, stats = null, direct = null, histoire = [], enDirect = false;
 let periode = Number(localStorage.getItem("periode")) || 28;
 
 // ---------- Écrire les nombres ----------
@@ -388,6 +388,27 @@ const VUES = {
 			panneau("Ce que Roblox regarde pour recommander le jeu", "Derniers chiffres connus. Un temps de jeu et un retour plus élevés font monter le jeu sur la page d’accueil de Roblox.", reco(), 12),
 		];
 	}],
+	avis: ["Avis", "M4 5h16v11H9l-5 4zM8 9h8M8 12h5", () => {
+		const de = (genre) => (courrier?.lettres ?? []).filter((x) => x.genre === genre);
+		const avis = de("avis"), notes = avis.filter((x) => x.note), sans = courrier ? "Pas encore de lettre." : "Les lettres n’ont pas encore été relevées.";
+		const liste = (l) => l.length ? el("ol", "lettres", ...l.map((x) => {
+			const e = x.note ? el("span", "note", "★".repeat(x.note) + "☆".repeat(5 - x.note)) : null;
+			e?.setAttribute("role", "img"); e?.setAttribute("aria-label", `${x.note} sur 5`);
+			return el("li", "", el("small", "", e, `${jour(x.heure)}${x.version ? `, version ${x.version}` : ""}`), el("p", x.texte ? "" : "muet", x.texte || "Sans texte"));
+		})) : vide(sans);
+		return [
+			chiffres(
+				chiffre("Note moyenne", nb(notes.length ? notes.reduce((a, x) => a + x.note, 0) / notes.length : null, 1), notes.length ? `sur 5, ${pluriel(notes.length, "note")}` : "pas encore de note"),
+				chiffre("Lettres reçues", nb(courrier?.total), courrier?.total > courrier?.lettres.length ? `les ${courrier.lettres.length} dernières sont lues ici` : "depuis le lancement"),
+				chiffre("Problèmes", nb(courrier ? de("bug").length : null), "signalés au facteur"),
+				chiffre("Idées", nb(courrier ? de("idee").length : null), "données au facteur"),
+			),
+			panneau("Étoiles", "Toutes les notes, sans tenir compte de la période choisie.", notes.length ? rang([5, 4, 3, 2, 1].map((n) => [pluriel(n, "étoile"), notes.filter((x) => x.note === n).length]), { couleur: "var(--s4)" }) : vide(sans), 4),
+			panneau("Avis", "Les plus récents d’abord.", liste(avis), 8),
+			panneau("Problèmes signalés", "", liste(de("bug"))),
+			panneau("Idées des joueurs", "", liste(de("idee"))),
+		];
+	}],
 	technique: ["Technique", "M3 12h4l3-8 4 16 3-8h4", () => {
 		const appareils = series("ipsAppareil").map((s) => ({ nom: nom(s.c[0]), p: s.p.filter((p) => p[0] >= depuis()) })).slice(0, 4);
 		const rates = parts("sauvegardes", (x) => x), ok = rates.filter((x) => /ok|success|200/i.test(x[0])).reduce((a, x) => a + x[1], 0), tout = rates.reduce((a, x) => a + x[1], 0);
@@ -479,13 +500,14 @@ $("vue").addEventListener("pointermove", (e) => {
 // ---------- Charger ----------
 async function charger() {
 	if (EXEMPLE) {
-		({ stats, direct, histoire } = (await import("./exemple.js")).creer());
+		({ stats, direct, histoire, courrier } = (await import("./exemple.js")).creer());
 		enDirect = true;
 		return;
 	}
 	const base = LOCAL ? "donnees/" : `https://raw.githubusercontent.com/${DEPOT}/donnees/`;
 	const lire = (f) => fetch(`${base}${f}?t=${Math.floor(Date.now() / 60e3)}`).then((r) => r.ok ? r.json() : null).catch(() => null);
-	const [a, b, c] = await Promise.all([lire("stats.json"), lire("direct.json"), lire("historique.json")]);
+	const [a, b, c, d] = await Promise.all([lire("stats.json"), lire("direct.json"), lire("historique.json"), lire("avis.json")]);
+	courrier = d ?? courrier;
 	stats = a ?? stats; histoire = c ?? histoire;
 	if (b && (!direct || b.heure > (direct.heure ?? 0))) direct = b;
 }

@@ -1,5 +1,5 @@
 // Relevé des stats Roblox, lancé par la GitHub Action. Usage : node scripts/relever.mjs <dossier>
-// Écrit direct.json, historique.json et stats.json. La clé ROBLOX_API_KEY vient d'un secret chiffré
+// Écrit direct.json, historique.json, stats.json et avis.json. La clé ROBLOX_API_KEY vient d'un secret chiffré
 // de GitHub : elle ne part que vers apis.roblox.com et n'est écrite dans aucun fichier.
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { join } from "node:path";
@@ -11,6 +11,9 @@ const DOSSIER = process.argv[2] || "donnees";
 const CLE = (process.env.ROBLOX_API_KEY || "").trim();
 const API = process.env.API_ESSAI || "https://apis.roblox.com/analytics-query-api/"; // API_ESSAI : essais locaux
 const ECART = Number(process.env.ECART_ESSAI ?? 2200); // Roblox accepte 30 questions par minute
+const CLE_AVIS = (process.env.ROBLOX_CLE_AVIS || "").trim(); // une autre clé, qui lit seulement le magasin Avis_v1
+const API_AVIS = process.env.API_AVIS_ESSAI || "https://apis.roblox.com/datastores/v1/";
+const AVIS_MAX = 500, ECART_AVIS = 250; // la limite de Roblox est partagée avec les serveurs du jeu
 let prochaine = 0;
 const JOUR = 86400e3, MAINTENANT = Date.now();
 
@@ -23,6 +26,7 @@ await mkdir(DOSSIER, { recursive: true });
 let echec = false;
 await releverDirect().catch((e) => { echec = true; console.error("Stats publiques :", e.message); });
 await releverStats().catch((e) => { echec = true; console.error("Stats privées :", e.message); });
+await releverAvis().catch((e) => { echec = true; console.error("Avis :", e.message); });
 if (echec) process.exitCode = 1;
 
 // Chiffres publics, sans clé.
@@ -136,4 +140,42 @@ async function releverStats() {
 	await ecrire("stats.json", { heure: MAINTENANT, debut: debut(), mesures, erreurs });
 	console.log(`${Object.keys(mesures).length} stats enregistrées, ${Object.keys(erreurs).length} en erreur`);
 	for (const [cle, e] of Object.entries(erreurs)) console.log(`::warning::${cle} : ${e}`);
+}
+
+// Les lettres au facteur, rangées par src/server/Courrier.luau sous `<genre>/User_<numéro>/<heure>`.
+// Le fichier est public : le numéro du joueur n'y est jamais écrit, ni dans le journal.
+async function releverAvis() {
+	if (!CLE_AVIS) return console.log("::warning::Le secret ROBLOX_CLE_AVIS est absent : les avis ne sont pas relevés.");
+	const demander = async (chemin, params) => {
+		const url = `${API_AVIS}universes/${UNIVERS}/standard-datastores/datastore/entries${chemin}?${new URLSearchParams({ datastoreName: "Avis_v1", ...params })}`;
+		for (let essai = 1; ; essai++) {
+			await attendre(ECART_AVIS);
+			const r = await fetch(url, { headers: { "x-api-key": CLE_AVIS }, signal: AbortSignal.timeout(20e3) });
+			if (r.ok) return r.json();
+			if ((r.status !== 429 && r.status < 500) || essai === 4) throw Object.assign(new Error(`${r.status} de Roblox`), { statut: r.status });
+			await attendre((Number(r.headers.get("retry-after")) || 5 * essai) * 1000);
+		}
+	};
+	const cles = [];
+	let cursor = "";
+	do {
+		const page = await demander("", { limit: 100, ...(cursor ? { cursor } : {}) });
+		for (const { key } of page.keys ?? []) {
+			const m = /^(avis|bug|idee)\/User_\d+\/(\d+)$/.exec(key);
+			if (m) cles.push({ key, genre: m[1], heure: Number(m[2]) * 1000 });
+		}
+		cursor = page.nextPageCursor;
+	} while (cursor);
+	cles.sort((a, b) => b.heure - a.heure);
+	const lettres = [];
+	for (const { key, genre, heure } of cles.slice(0, AVIS_MAX)) {
+		try {
+			const x = await demander("/entry", { entryKey: key });
+			lettres.push({ genre, heure, note: x.note ?? null, texte: String(x.texte ?? ""), version: x.version ?? null });
+		} catch (e) {
+			if (e.statut !== 404) throw e; // 404 : lettre effacée entre-temps
+		}
+	}
+	await ecrire("avis.json", { heure: MAINTENANT, total: cles.length, lettres });
+	console.log(`${lettres.length} lettres enregistrées sur ${cles.length}`);
 }
