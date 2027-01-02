@@ -56,10 +56,12 @@ export const REQUETES = {
 	piecesFlux: { m: "EconomyTransactionAmount", g: JOUR, par: ["FlowType"], filtre: { CurrencyType: "Pieces" } },
 	piecesObjets: { m: "EconomyTransactionAmount", g: TOTAL, par: ["FlowType", "ItemSku"], filtre: { CurrencyType: "Pieces" } },
 	piecesSolde: { m: "EconomyAverageWalletBalance", g: TOTAL, par: ["CustomField1"], filtre: { CurrencyType: "Pieces" } },
-	// Parcours d'une visite
-	parcoursJoueurs: { m: "JourneyStageUserCount", g: TOTAL, par: ["FromStage"], filtre: { JourneyName: "Parcours_joueur" } },
-	parcoursDeparts: { m: "JourneyStageChurnRate", g: TOTAL, par: ["FromStage"], filtre: { JourneyName: "Parcours_joueur" } },
 	// Événements du jeu (src/server/Suivi.luau)
+	...evenement("Temps_etape", { tempsEtape: ["AvgValue", 1], tempsNombre: ["Count", 1] }),
+	tempsVersion: { m: "CustomEventAvgValue", g: TOTAL, par: ["CustomField1", "CustomField2"], filtre: { CustomEventName: "Temps_etape" } },
+	...evenement("Scene_reve", { sceneFin: ["SumValue", 1] }),
+	...evenement("Courses_payees", { coursesMoyen: ["SumValue", 1] }),
+	...evenement("Pique_nique", { piquenique: ["SumValue", 1] }),
 	...evenement("Plat_prepare", { platsParRecette: ["Count", 1], platsNote: ["AvgValue", 1], platsGeste: ["Count", 2] }),
 	...evenement("Client_parti", { partisEtape: ["SumValue", 1], partisSalle: ["SumValue", 2] }),
 	...evenement("Blocage", { blocages: ["SumValue", 1] }),

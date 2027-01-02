@@ -33,14 +33,21 @@ const pluriel = (n, mot) => `${nb(n)} ${mot}${n >= 2 ? "s" : ""}`;
 // ---------- Noms lisibles ----------
 const NOMS = {
 	Phone: "Téléphone", Tablet: "Tablette", Computer: "Ordinateur", Console: "Console", VR: "Casque VR", New: "Nouveaux", Returning: "Déjà venus", Male: "Garçons", Female: "Filles", Unknown: "Inconnu", RAQI_RESERVED_DIMENSION_VALUES_UNKNOWN: "Inconnu", Others: "Autres", Other: "Autres", Source: "Gagnées", Sink: "Dépensées",
+	"Play touche": "« Play » touché", "Table offerte posee": "Table offerte posée", "Gril offert pose": "Gril offert posé", "Deuxieme client paye": "Deuxième client payé", "Cuisinier offert recrute": "Cuisinier offert recruté", "Premieres courses rangees": "Premières courses rangées", "Premier achat paye": "Premier achat payé",
+	absence: "pendant l’absence", amende: "amendes", presence: "cadeau de présence", prime_niveau: "primes de niveau", clients: "clients servis", critique: "critique", mission_salle: "missions de la salle", mission_cuisine: "missions de la cuisine", courses: "courses au supermarché", courses_tablette: "courses à la tablette", courses_coursier: "courses du coursier", objectif_servir: "objectif : servir", objectif_embaucher: "objectif : embaucher", objectif_equiper: "objectif : équiper",
+	Passee: "Passée", "Vue en entier": "Vue en entier", Reussi: "Réussi", "Pas fini": "Pas fini à temps", Tablette: "Tablette", "Pas assez de pieces a la tablette": "Pas assez de pièces à la tablette",
 	Arrivee: "Arrivée", "Jeu lance": "Jeu lancé", "Premier plat commence": "Premier plat commencé", "Premier plat pret": "Premier plat prêt", "Premiere commande prise": "Première commande prise", "Premier client paye": "Premier client payé", "Premiere table nettoyee": "Première table nettoyée", "Premieres courses payees": "Premières courses payées",
 	"Plat commence": "Plat commencé", "Plat prepare": "Plat préparé", "Table nettoyee": "Table nettoyée", "Courses payees": "Courses payées", "Courses rangees": "Courses rangées", "Nom propose": "Nom proposé", "Niveau gagne": "Niveau gagné", "Fenetre Robux": "Fenêtre Robux", Depart: "Départ",
 	"Fenetre ouverte": "Fenêtre d’achat ouverte", "Article touche": "Article touché", Paye: "Payé", "Reserve vide": "Réserve vide", "Reserve pleine": "Réserve pleine", "Pas assez de pieces au marche": "Pas assez de pièces au marché", "Plus de pieces ni de stock": "Plus de pièces ni de stock",
 	"Plat pret mais pas servi": "Plat prêt, pas servi", "Plat en preparation": "Plat en préparation", Etage: "Étage", Supermarche: "Supermarché", "Ecran d accueil": "Écran d’accueil", Echappe: "Échappé", "Rattrape par le joueur": "Rattrapé par le joueur", "Rattrape par le vigile": "Rattrapé par le vigile",
 	Decor: "Décor", Equipe: "Équipe", Reserve: "Réserve", "tout passe": "Tout le tutoriel passé", the: "thé", etaler: "étaler", melange: "mélange", bubbletea: "bubble tea", bibimbap_vide: "bibimbap", boeuf: "bœuf", legumes: "légumes",
 };
+// Achats et gains en pièces : « equipe_serveur2 » devient « Équipe : serveur 2 ».
+const FAMILLES = { atelier: "Matériel", equipe: "Équipe", decor: "Décor", mobilier: "Mobilier, gamme", recette: "Recette", couleur: "Couleur", objectif: "Objectif", mission: "Mission", job: "Job", coup: "Coup de pouce", placement: "Réputation" };
 const nom = (x) => {
-	x = String(x ?? "").replace(/^(Recette|Geste rate|Etape|Salle|Raison|Page|Lecon|Lieu|Derniere action|Fin|Niveau|Article|Joueur) - /, (t) => t.startsWith("Niveau") ? "Niveau " : "");
+	x = String(x ?? "").replace(/^(Recette|Geste rate|Etape|Salle|Raison|Page|Lecon|Lieu|Derniere action|Fin|Niveau|Article|Joueur|Moyen|Etat|Version) - /, (t) => t.startsWith("Niveau") ? "Niveau " : "");
+	const famille = !NOMS[x] && x.match(/^([a-z]+)_(.+)$/);
+	if (famille && FAMILLES[famille[1]]) return FAMILLES[famille[1]] + (famille[1] === "mobilier" ? " " : " : ") + (NOMS[famille[2]] ?? famille[2].replaceAll("_", " ").replace(/([a-z])(\d+)$/, "$1 $2"));
 	const y = NOMS[x] ?? x.replace(/^Age(\d+)OrOver$/, "$1 ans et plus").replace(/^Age(\d+)(?:To|_)(\d+)$/, "$1 à $2 ans").replace(/^AgeUnder(\d+)$/, "Moins de $1 ans").replaceAll("_", " ").replace(/^Niveau (\d+) a (\d+)$/, "Niveaux $1 à $2");
 	return y ? y[0].toUpperCase() + y.slice(1) : "Inconnu";
 };
@@ -61,6 +68,25 @@ const entonnoir = (motif) => {
 	const cle = Object.keys(stats?.mesures ?? {}).find((k) => k.startsWith("entonnoir:") && motif.test(k.slice(10)));
 	return series(cle).map((s) => ({ n: s.n, nom: nom(s.c[0]), v: somme(s.p) ?? 0 })).sort((a, b) => a.n - b.n);
 };
+// Le début guidé : l'entonnoir détaillé du jeu s'il a déjà des joueurs, sinon celui des premiers pas.
+const debut = () => { const e = entonnoir(/^Debut_de_partie$/); return e.length ? e : entonnoir(/onboard/i); };
+// Temps moyen depuis « Play » pour chaque étape : [nom, secondes, joueurs], dans l'ordre du jeu.
+function rythme() {
+	const combien = new Map(series("tempsNombre").map((s) => [s.c[0], somme(s.p) ?? 0]));
+	return series("tempsEtape").map((s) => [nom(s.c[0]), s.p[0]?.[1], combien.get(s.c[0]) ?? 0]).filter((x) => x[1] != null).sort((a, b) => a[1] - b[1]);
+}
+// Le même temps, version du jeu par version : les trois dernières.
+function versions() {
+	const t = new Map(), vus = new Set();
+	for (const s of series("tempsVersion")) {
+		const etape = s.c.find((x) => x.startsWith("Etape - ")), v = Number(s.c.find((x) => x.startsWith("Version - "))?.slice(10)); // ordre variable chez Roblox
+		if (!etape || !v || s.p[0]?.[1] == null) continue;
+		vus.add(v);
+		t.set(etape, { ...t.get(etape), [v]: s.p[0][1] });
+	}
+	const v = [...vus].sort((a, b) => b - a).slice(0, 3);
+	return [v, [...t].map(([e, x]) => [nom(e), x]).sort((a, b) => (a[1][v[0]] ?? Infinity) - (b[1][v[0]] ?? Infinity))];
+}
 // Retour des joueurs : moyenne pesée par les nouveaux du jour. Un jour sans nouveau ne compte pas.
 function retour(cle) {
 	const neufs = new Map(points("joueursGenre", "New"));
@@ -228,7 +254,7 @@ const TAUX = { ecrire: pct, axe: pct, fractions: true };
 // ---------- Ce qu'il faut regarder en premier ----------
 function pistes() {
 	const l = [];
-	const pas = entonnoir(/onboard/i), pire = pirePerte(pas);
+	const pas = debut(), pire = pirePerte(pas);
 	if (pire) l.push([pct(pire.p), `des nouveaux s’arrêtent avant « ${pire.apres.nom} »`, `${nb(pire.avant.v)} ont fini « ${pire.avant.nom} », ${nb(pire.apres.v)} vont plus loin. C’est la marche la plus haute du début.`]);
 	const un = (cle, texte, aide) => { const p = parts(cle), t = p.reduce((a, x) => a + x[1], 0); if (p.length) l.push([pct(p[0][1] / t), texte(p[0][0]), aide(p[0][1], t)]); };
 	un("partisEtape", (n) => `des clients perdus : « ${n.toLowerCase()} »`, (a, t) => `${nb(a)} clients sur ${nb(t)} partis sans payer.`);
@@ -268,7 +294,7 @@ const VUES = {
 			),
 			panneau("Joueurs par jour", "Nouveaux et déjà venus.", graphe([{ nom: "Nouveaux", p: points("joueursGenre", "New") }, { nom: "Déjà venus", p: points("joueursGenre", "Returning") }], { barres: true }), 7),
 			panneau("Durée moyenne d’une visite", "Plus elle monte, plus le jeu accroche.", graphe(une("Durée", "dureeVisite"), { ecrire: minutes, axe: (v) => nb(v, 1) + " min", fractions: true }), 5),
-			panneau("Les premiers pas", "Combien de nouveaux joueurs arrivent à chaque étape, depuis le lancement.", etapes(entonnoir(/onboard/i)), 12),
+			panneau("Les premiers pas", "Combien de nouveaux joueurs arrivent à chaque étape.", etapes(debut()), 12),
 		];
 	}],
 	joueurs: ["Joueurs", "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 20c0-3.5 3-6 7-6s7 2.5 7 6M16 3.5a4 4 0 0 1 0 7M18 14.5c2.4.8 4 2.8 4 5.5", () => {
@@ -301,13 +327,25 @@ const VUES = {
 		];
 	}],
 	parcours: ["Parcours", "M6 19a2 2 0 1 0 0-.01M18 5a2 2 0 1 0 0-.01M8 19h7a4 4 0 0 0 0-8H9a3 3 0 0 1 0-6h7", () => {
-		const etape = parts("parcoursJoueurs"), total = Math.max(0, ...etape.map((x) => x[1]));
+		const temps = rythme(), lire = new Map(temps.map((x) => [x[0], x])), [v, lignes] = versions();
+		const attente = "Ces chiffres arrivent un à deux jours après la mise à jour « Tout arrive plus tôt ».";
+		const scene = parts("sceneFin"), passee = scene.find((x) => x[0] === "Passée")?.[1] ?? 0, scenes = scene.reduce((a, x) => a + x[1], 0);
+		const avant = (e, x) => { const p = lire.get(e); return chiffre(x, duree(p?.[1]), p ? `en moyenne, sur ${nb(p[2])} joueurs` : "pas encore de chiffre"); };
+		const e = entonnoir(/^Debut_de_partie$/), total = e[0]?.v, courses = e.find((x) => x.nom === "Premières courses payées")?.v;
 		return [
-			panneau("Les premiers pas", "Du premier écran au premier achat au carnet. Nouveaux joueurs, depuis le lancement.", etapes(entonnoir(/onboard/i)), 12),
-			panneau("Le nom du restaurant", "Proposé dès l’arrivée. Il est facultatif : ne pas le choisir n’arrête pas le jeu.", etapes(entonnoir(/^Nom_restaurant$/)), 12),
+			chiffres(
+				avant("Premier client payé", "Premier client payé après"),
+				avant("Cuisinier offert recruté", "Cuisinier offert après"),
+				avant("Niveau 3", "Niveau 3 après"),
+				chiffre("Vont jusqu’aux courses", pct(total ? courses / total : null), total ? `sur ${nb(total)} nouveaux` : "25 % avant la mise à jour"),
+				chiffre("Scène du rêve passée", pct(scenes ? passee / scenes : null), scenes ? `sur ${nb(scenes)} joueurs` : "pas encore de chiffre"),
+			),
+			panneau("Le début guidé", "Chaque geste de la première visite. C’est ici que la mise à jour doit se voir.", e.length ? etapes(e) : vide(attente), 12),
+			panneau("Temps pour arriver à chaque étape", "Depuis « Play », en moyenne, chez ceux qui y arrivent.", temps.length ? tableau(["Étape", "Temps", "Joueurs"], temps.map(([n, s, k]) => [n, duree(s), nb(k)])) : vide(attente)),
+			panneau("Version contre version", "Le même temps dans les trois dernières versions du jeu.", lignes.length ? tableau(["Étape", ...v.map((x) => `Version ${x}`)], lignes.map(([n, x]) => [n, ...v.map((k) => duree(x[k]))])) : vide(attente)),
+			panneau("Les premiers pas, depuis le lancement", "L’ancien suivi, gardé pour comparer avec les premières semaines.", etapes(entonnoir(/onboard/i)), 12),
+			panneau("Le nom du restaurant", "Proposé après la première embauche ou au niveau 3. Il est facultatif : ne pas le choisir n’arrête pas le jeu.", etapes(entonnoir(/^Nom_restaurant$/)), 12),
 			panneau("Niveaux atteints", "Combien de joueurs arrivent à chaque niveau.", etapes(entonnoir(/^Niveaux$/)), 12),
-			panneau("Étapes d’une visite", "Joueurs passés au moins une fois par chaque étape.", rang(etape, { part: false, max: 20, ecrire: (v) => `${nb(v)} · ${pct(v / total)}` })),
-			panneau("Où la visite s’arrête", "Part des joueurs qui ne font plus rien après cette étape.", rang(parts("parcoursDeparts").filter((x) => x[0] !== "Départ"), { ecrire: pct, part: false, max: 20, couleur: "var(--s2)" })),
 			panneau("Dernière action avant de partir", "", rang(parts("finAction"), { couleur: "var(--s2)" }), 4),
 			panneau("Lieu au moment de partir", "", rang(parts("finLieu"), { couleur: "var(--s2)" }), 4),
 			panneau("Niveau au moment de partir", "", rang(parts("finNiveau"), { couleur: "var(--s2)" }), 4),
@@ -333,11 +371,14 @@ const VUES = {
 			panneau("Temps passé par lieu", "", rang(parts("lieux"), { ecrire: duree }), 4),
 			panneau("Pages ouvertes", "", rang(parts("pages")), 4),
 			panneau("Leçons lues", "", rang(parts("lecons")), 4),
-			panneau("Clients qui fuient sans payer", "Comment finit la poursuite.", rang(parts("mauvaisPayeurs"))),
+			panneau("Comment ils font leurs courses", "Courses payées, à la tablette, au supermarché ou par un coursier.", rang(parts("coursesMoyen")), 4),
+			panneau("Pique-nique", "Inscrits, réussis et pas finis à temps.", rang(parts("piquenique"), { part: false }), 4),
+			panneau("Clients qui fuient sans payer", "Comment finit la poursuite.", rang(parts("mauvaisPayeurs")), 4),
 		];
 	}],
 	argent: ["Argent", "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7.5l4.5 4.5-4.5 4.5L7.500 12z", () => {
-		const objets = (flux) => series("piecesObjets").filter((s) => s.c[0] === flux).map((s) => [nom(s.c[1]), somme(s.p) ?? 0]).sort((a, b) => b[1] - a[1]);
+		// Roblox ne rend pas toujours les deux découpages dans le même ordre, et compte les dépenses en négatif.
+		const objets = (flux) => series("piecesObjets").filter((s) => s.c.includes(flux)).map((s) => [nom(s.c.find((x) => x !== flux)), Math.abs(somme(s.p) ?? 0)]).sort((a, b) => b[1] - a[1]);
 		const sur = periode === 90 ? "depuis le lancement" : `sur ${periode} jours`;
 		return [
 			chiffres(
@@ -352,7 +393,7 @@ const VUES = {
 			panneau("De la boutique au paiement", "", etapes(entonnoir(/^Boutique$/))),
 			panneau("Articles vendus", "Robux dépensés par article.", rang(parts("robuxArticles"))),
 			panneau("D’où viennent les Robux", "", rang(parts("robuxSource"))),
-			panneau("Pièces gagnées et dépensées", "Si l’écart grandit, les joueurs n’ont plus rien à acheter.", graphe([{ nom: "Gagnées", p: points("piecesFlux", "Source") }, { nom: "Dépensées", p: points("piecesFlux", "Sink") }]), 12),
+			panneau("Pièces gagnées et dépensées", "Si l’écart grandit, les joueurs n’ont plus rien à acheter.", graphe([{ nom: "Gagnées", p: points("piecesFlux", "Source") }, { nom: "Dépensées", p: points("piecesFlux", "Sink").map(([t, v, ...x]) => [t, Math.abs(v), ...x]) }]), 12),
 			panneau("Comment ils gagnent des pièces", "", rang(objets("Source")), 4),
 			panneau("À quoi ils les dépensent", "", rang(objets("Sink"), { couleur: "var(--s2)" }), 4),
 			panneau("Pièces en poche", "Moyenne par tranche de niveau.", rang(parts("piecesSolde").sort((a, b) => parseInt(a[0].match(/\d+/)) - parseInt(b[0].match(/\d+/))), { part: false, max: 13 }), 4),
